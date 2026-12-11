@@ -38,6 +38,7 @@
   content: "";
   background: var(--layer-cover, var(--viewer-cover)) center / cover no-repeat;
   filter: blur(24px) brightness(.54) saturate(.88);
+  transform: translateZ(0);
 }
 .stage-media, .shader-canvas {
   position: relative;
@@ -69,13 +70,14 @@
   --band-gradient: radial-gradient(ellipse, rgb(4 6 12 / var(--scene-band)), transparent 68%);
   background-size: auto, 100% 100%, auto;
 }
+.hero:not([data-grain="1"]) .stage-grain { display: none; }
 .stage-grain {
   z-index: -1;
   background: radial-gradient(circle at 32% 42%, #fff7 0 1px, transparent 1px 4px) 0 0 / 4px 7px,
     radial-gradient(circle at 73% 65%, #000a 0 1px, transparent 1px 4px) 1px 1px / 5px 8px;
   opacity: calc(var(--scene-grain, 0) * .19);
 }
-.stage-stack::after {
+.hero[data-tint="1"] .stage-stack::after {
   position: absolute;
   inset: 0;
   content: "";

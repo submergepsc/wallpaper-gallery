@@ -323,6 +323,8 @@ export class StageRenderer {
     style.setProperty("--scene-tint", visual.temperature < 0 ? "#2582e2" : "#ff9c4f");
     style.setProperty("--scene-temperature", String(Math.abs(visual.temperature) / 230));
     this.hero.dataset.band = visual.textBandPos;
+    this.hero.dataset.tint = visual.temperature !== 0 ? "1" : "0";
+    this.hero.dataset.grain = visual.filmGrain > 0 ? "1" : "0";
     this.particles.hidden = opts.reduced || visual.atmosphere === "none";
     document.documentElement.style.setProperty("--accent", theme.accent);
     document.documentElement.style.setProperty("--accent-strong", theme.accent);
@@ -333,7 +335,9 @@ export class StageRenderer {
     wrap.dataset.fit = tuning.fit;
     wrap.style.setProperty("--focus", tuning.focusX + "% " + tuning.focusY + "%");
     wrap.style.setProperty("--layer-cover", "url(" + JSON.stringify(entry.cover) + ")");
-    wrap.style.setProperty("--layer-filter", "blur(" + visual.blurPx + "px) saturate(" + visual.saturation + "%) contrast(" + visual.contrast + "%)");
+    const hasFilter = visual.blurPx !== 0 || visual.saturation !== 100 || visual.contrast !== 100;
+    wrap.style.setProperty("--layer-filter", hasFilter
+      ? "blur(" + visual.blurPx + "px) saturate(" + visual.saturation + "%) contrast(" + visual.contrast + "%)" : "none");
     if (element?.tagName === "VIDEO") {
       element.playbackRate = tuning.speed;
       element.loop = config.trigger !== "media" || !opts.rotate;
