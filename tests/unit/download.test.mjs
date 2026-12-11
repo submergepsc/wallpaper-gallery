@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { GalleryStore } from "../../dist/js/state/store.mjs";
 import { downloadWallpaper, resolveDownloadTarget } from "../../dist/js/ui/download.mjs";
 
 const galleryOrigin = "https://gallery.example";
@@ -101,6 +102,28 @@ test("a same-origin asset downloads directly without fetching", async (t) => {
   assert.equal(await pending, true);
   assert.equal(fetch.mock.callCount(), 0);
   assert.deepEqual(blobs, []);
+});
+
+test("GalleryStore routes a cross-origin original to the native attachment without fetching or buffering", async (t) => {
+  const { downloads, blobs } = captureDownloads(t);
+  const fetch = t.mock.method(globalThis, "fetch", () => assert.fail("Unexpected fetch"));
+  const asset = { kind: "wallpaper", path: "videos/HD original.mp4" };
+  const gallery = new GalleryStore({
+    mediaOrigin: "https://media.example/",
+    collections: { anime_blue: "动漫蓝调" },
+    entries: [{ id: entry.id, collection: "anime_blue", assets: [asset] }],
+  });
+  const wallpaper = gallery.byId.get(entry.id);
+  const proxyUrl = "/api/download?id=night&kind=wallpaper";
+  assert.equal(gallery.downloadUrl({ id: "night & day" }, { kind: "image+preview" }),
+    "/api/download?id=night%20%26%20day&kind=image%2Bpreview");
+  assert.deepEqual(resolveDownloadTarget(gallery, wallpaper, "preview-video"), {
+    url: new URL(video.url), filename: "HD original.mp4", proxyUrl,
+  });
+  assert.equal(await downloadWallpaper(gallery, wallpaper, { kind: "preview-video" }), true);
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.deepEqual(blobs, []);
+  assert.deepEqual(downloads, [{ url: proxyUrl, filename: "HD original.mp4" }]);
 });
 
 test("a cross-origin fetch omits credentials and guards the trigger until the Blob is ready", async (t) => {

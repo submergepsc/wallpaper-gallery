@@ -403,8 +403,6 @@ export function mountGallery(store, themeNames, onQuery, play) {
       options.list && ["合集 · " + listFilter.selectedOptions[0].text, { list: "" }],
       options.hue !== "any" && [hueFilter.selectedOptions[0].text, { hue: "any" }],
       starsFilter.value && [starsFilter.selectedOptions[0].text, { stars: "" }],
-      options.pagination !== defaultGalleryPrefs.paginationMode && ["加载更多", { pagination: defaultGalleryPrefs.paginationMode }],
-      options.rows !== defaultGalleryPrefs.rowsPerPage && [options.rows + " 行/页", { rows: defaultGalleryPrefs.rowsPerPage }],
       !options.hover && ["预播已关", { hover: true }],
     ].filter(Boolean);
     filterButton.textContent = chips.length ? "筛选(" + chips.length + ")" : "筛选";

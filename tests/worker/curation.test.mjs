@@ -111,6 +111,100 @@ test("global blacklist removes all sources from both catalog entry points and pr
   assert.equal(restored.order[0], blue);
 });
 
+test("download streams the original as an attachment with its upstream metadata", { timeout: 2000 }, async (t) => {
+  const send = await setup(t);
+  const id = "18349234366631296";
+  const first = Uint8Array.of(1, 2);
+  const last = Uint8Array.of(3, 4);
+  let writer;
+  const upstream = new Response(new ReadableStream({
+    start(controller) {
+      writer = controller;
+      writer.enqueue(first);
+    },
+  }), { headers: { "Content-Type": "video/mp4", "Content-Length": "4" } });
+  const fetch = t.mock.method(globalThis, "fetch", async () => upstream);
+  const response = await send("/api/download?id=" + id + "&kind=wallpaper");
+  assert.equal(response.status, 200);
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(fetch.mock.calls[0].arguments[0].href, "https://r2.submergepsc.asia/anime_blue/wallpapers/" + id + ".mp4");
+  assert.deepEqual(fetch.mock.calls[0].arguments[1], { redirect: "manual" });
+  assert.equal(response.headers.get("Content-Type"), "video/mp4");
+  assert.equal(response.headers.get("Content-Length"), "4");
+  assert.equal(response.headers.get("Cache-Control"), "public, max-age=86400");
+  assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(response.headers.get("Content-Disposition"),
+    "attachment; filename=\"" + id + ".mp4\"; filename*=UTF-8''" + id + ".mp4");
+  const reader = response.body.getReader();
+  assert.deepEqual(await reader.read(), { value: first, done: false });
+  writer.enqueue(last);
+  writer.close();
+  assert.deepEqual(await reader.read(), { value: last, done: false });
+  assert.equal((await reader.read()).done, true);
+});
+
+test("download selects exact kinds, resolves aliases and falls back to available media", async (t) => {
+  const send = await setup(t);
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(Uint8Array.of(1)));
+  const samples = [
+    [blue, "preview-video", "anime_blue/previews/" + blue + ".mp4", "video/mp4"],
+    [blue, "original-image", "anime_blue/images/" + blue + ".png", "image/png"],
+    [blue, null, "anime_blue/wallpapers/" + blue + ".mp4", "video/mp4"],
+    ["17854190607519104", "original-video", "anime_serial/previews/17854190607519104.mp4", "video/mp4"],
+    ["15019324734803264", "image", "eyes/previews/15019324734803264.jpg", "image/jpeg"],
+    ["15019324734803264", "video", "eyes/previews/15019324734803264.jpg", "image/jpeg"],
+  ];
+  for (const [id, kind, path, contentType] of samples) {
+    const response = await send("/api/download?id=" + id + (kind ? "&kind=" + kind : ""));
+    assert.equal(response.status, 200);
+    assert.equal(fetch.mock.calls.at(-1).arguments[0].pathname, "/" + path);
+    assert.equal(response.headers.get("Content-Type"), contentType);
+    assert.equal(response.headers.get("Content-Length"), null);
+    await response.body.cancel();
+  }
+  assert.equal(fetch.mock.callCount(), samples.length);
+});
+
+test("downloads reject invalid IDs and hide unknown and blacklisted entries from guests", async (t) => {
+  const send = await setup(t);
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(Uint8Array.of(1)));
+  assert.equal((await send("/api/download?id=%2Foutside")).status, 400);
+  assert.equal((await send("/api/download?id=unknown")).status, 404);
+  await details(await send("/api/admin/blacklist", { admin: true, body: { id: blue, blacklisted: true } }));
+  const path = "/api/download?id=" + blue;
+  assert.equal((await send(path)).status, 404);
+  await details(await send("/api/admin/policy", {
+    admin: true, body: { ratingVisibility: "order-only", catalogBlacklistFilter: false },
+  }));
+  const blocked = await send(path);
+  assert.equal(blocked.status, 404);
+  assert.match((await blocked.json()).error, /文件不存在/u);
+  assert.equal(fetch.mock.callCount(), 0);
+  const owner = await send(path, { admin: true });
+  assert.equal(owner.status, 200);
+  assert.equal(owner.headers.get("Cache-Control"), "private, no-store");
+  await owner.body.cancel();
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test("downloads return JSON errors for missing and unavailable upstream media", async (t) => {
+  const send = await setup(t);
+  const fetch = t.mock.method(globalThis, "fetch");
+  const path = "/api/download?id=" + blue;
+  const cases = [
+    [async () => new Response(null, { status: 404 }), 404],
+    [async () => new Response(null, { status: 503 }), 502],
+    [async () => Response.redirect("https://media.example/elsewhere.mp4"), 502],
+    [async () => { throw new TypeError("Connection failed"); }, 502],
+  ];
+  for (const [upstream, status] of cases) {
+    fetch.mock.mockImplementation(upstream);
+    const response = await send(path);
+    assert.equal(response.status, status);
+    assert.equal(typeof (await response.json()).error, "string");
+  }
+});
+
 test("batch ratings, merged tags and curated collections persist atomically", async (t) => {
   const send = await setup(t);
   const batch = async (path, body) => details(await send(path, { admin: true, method: "POST", body }));
@@ -303,7 +397,7 @@ test("legacy ticket and logout are compatible and auth logout validates and revo
   assert.equal((await login(origin)).status, 403);
   const response = await login("http://127.0.0.1:5555");
   assert.equal(response.status, 303);
-  assert.equal(response.headers.get("Location"), "/#/stage");
+  assert.equal(response.headers.get("Location"), "/#/library");
   const session = response.headers.get("Set-Cookie");
   assert.ok(session?.includes("Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800"));
   assert.equal((await login("http://127.0.0.1:5555")).status, 401);

@@ -87,14 +87,14 @@ export async function readCuration(db, { includeOwnerFavorites = false } = {}) {
   };
 }
 
-export async function visibleCatalog(db, full = false) {
+export async function visibleCatalog(db, full = false, { requireUnblocked = false } = {}) {
   if (full) return catalog;
   const [settings, blocks] = await db.batch([
     db.prepare("SELECT value_json FROM site_settings WHERE key = 'public_policy'"),
     db.prepare("SELECT wallpaper_id FROM wallpaper_blacklist"),
   ]);
   const publicPolicy = cleanPublicPolicy(parseJson(settings.results[0]?.value_json, null));
-  return publicPolicy.catalogBlacklistFilter ? filterCatalog(blocks.results) : catalog;
+  return requireUnblocked || publicPolicy.catalogBlacklistFilter ? filterCatalog(blocks.results) : catalog;
 }
 
 function filterCatalog(blocks) {

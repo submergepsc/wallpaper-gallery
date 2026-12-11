@@ -30,18 +30,21 @@ function cleanQuery(view, query) {
 
 export function parseRoute(input = "") {
   const value = String(input ?? "");
-  const fragment = value.includes("#") ? value.slice(value.indexOf("#") + 1) : value.replace(/^https?:\/\/[^/?]+/i, "");
+  const hasHash = value.includes("#");
+  const fragment = hasHash ? value.slice(value.indexOf("#") + 1) : value.replace(/^https?:\/\/[^/?]+/i, "");
   const separator = fragment.indexOf("?");
   const path = separator === -1 ? fragment : fragment.slice(0, separator);
   const slug = path.replace(/^\//, "").replace(/\/$/, "");
-  const view = slug === "wallpapers" ? "library" : Object.hasOwn(fields, slug) ? slug : "stage";
+  const view = Object.hasOwn(fields, slug) ? slug : slug === "top" ? "stage" : "library";
   const known = !slug || slug === "top" || slug === "wallpapers" || slug === view;
   const search = known && separator !== -1 ? fragment.slice(separator + 1) : "";
-  return { view, query: cleanQuery(view, Object.fromEntries(new URLSearchParams(search))) };
+  const query = Object.fromEntries(new URLSearchParams(search));
+  if (!hasHash && !slug && query.cinema === "1") return { view: "stage", query: cleanQuery("stage", query) };
+  return { view, query: cleanQuery(view, query) };
 }
 
 export function buildRoute(view, query = {}) {
-  if (!Object.hasOwn(fields, view)) view = "stage";
+  if (!Object.hasOwn(fields, view)) view = "library";
   const search = new URLSearchParams(cleanQuery(view, query)).toString();
   return "#/" + view + (search ? "?" + search : "");
 }
@@ -71,7 +74,7 @@ export function createRouter({ browser = window, getPrincipal, onRoute, onDenied
     }
     const { route, denied } = guardRoute(requested, principal);
     const canonical = buildRoute(route.view, route.query);
-    if (hash && hash !== canonical) browser.history.replaceState(null, "", canonical);
+    if (hash !== canonical) browser.history.replaceState(null, "", canonical);
     if (canonical !== currentHash) {
       currentHash = canonical;
       currentRoute = route;

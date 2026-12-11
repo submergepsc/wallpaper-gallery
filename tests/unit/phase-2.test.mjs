@@ -26,14 +26,18 @@ function browserAt(hash = "") {
 }
 
 test("the four routes round-trip their supported query fields", () => {
-  assert.deepEqual(parseRoute("/"), { view: "stage", query: {} });
+  const library = { view: "library", query: {} };
+  for (const path of ["/", "", "#wallpapers", "#/anything?q=ignored"]) {
+    assert.deepEqual(parseRoute(path), library);
+  }
   assert.deepEqual(parseRoute("https://example.test/?cinema=1"), { view: "stage", query: { cinema: "1" } });
-  assert.deepEqual(parseRoute(""), parseRoute("#/stage"));
-  assert.deepEqual(parseRoute("#/?id=42"), { view: "stage", query: { id: "42" } });
+  assert.deepEqual(parseRoute("#top?id=42"), { view: "stage", query: { id: "42" } });
+  assert.deepEqual(parseRoute("#/stage"), { view: "stage", query: {} });
+  assert.deepEqual(parseRoute("#/?q=night"), { view: "library", query: { q: "night" } });
   const examples = {
     stage: { id: "42", list: "blue-local", cinema: "1" },
     library: { theme: "anime_blue", media: "video", sort: "hue", list: "blue-local",
-      hue: "blue", stars: "0", q: "夜空 & a+b", page: "12" },
+      hue: "blue", stars: "0", q: "夜空 & a+b", pagination: "load-more", rows: "8", page: "12" },
     collections: { tab: "hidden" },
     studio: { tab: "triage" },
   };
@@ -46,7 +50,17 @@ test("the four routes round-trip their supported query fields", () => {
     view: "library", query: { q: "+" },
   });
   assert.equal(buildRoute("collections", { tab: "triage" }), "#/collections");
-  assert.deepEqual(parseRoute("#/anything?id=42"), parseRoute(""));
+  assert.equal(buildRoute("anything", { q: "night", id: "42" }), "#/library?q=night");
+});
+
+test("the initial homepage replaces the empty hash with the library route", () => {
+  const { browser, writes } = browserAt();
+  const seen = [];
+  const router = createRouter({ browser, getPrincipal: () => guest, onRoute: (route) => seen.push(route) });
+  router.start();
+  router.sync();
+  assert.deepEqual(writes, [["replaceState", "#/library"]]);
+  assert.deepEqual(seen, [{ view: "library", query: {} }]);
 });
 
 test("legacy anchors replace history and query changes are applied on back and forward", () => {

@@ -9,15 +9,8 @@
 
 body:is([data-view="library"], [data-view="collections"]) { background: #0d0f15; }
 
-.library-toolbar { gap: 12px; }
-.library-toolbar .collection-filters {
-  flex-wrap: nowrap;
-  min-width: 0;
-  padding: 4px 3px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
-.library-toolbar .filter-controls { flex: none; flex-wrap: nowrap; }
+.library-toolbar { flex-wrap: wrap; gap: 12px; }
+.library-toolbar .filter-controls { min-width: 0; max-width: 100%; }
 .library-toolbar .search-field { width: clamp(108px, 17vw, 246px); height: 37px; }
 .library-toolbar .search-field input { font-size: .875rem; }
 #open-library-filters { min-height: 37px; }
@@ -129,8 +122,8 @@ body:is([data-view="library"], [data-view="collections"]) { background: #0d0f15;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .card-quick, .wall-card .favorite-card:not([aria-pressed="true"]) { opacity: 0; transition: opacity .18s ease; }
-  .wall-card:is(:hover, :focus-within, :has(.card-more[aria-expanded="true"])) :is(.card-quick, .favorite-card) { opacity: 1; }
+  .card-quick { opacity: 0; transition: opacity .18s ease; }
+  .wall-card:is(:hover, :focus-within, :has(.card-more[aria-expanded="true"])) .card-quick { opacity: 1; }
 }
 @media (max-width: 460px) {
   .card-caption { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
@@ -324,10 +317,9 @@ button.collection-wall-cover:hover img { transform: scale(1.035); }
   .collection-grid, .collection-wall-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (max-width: 710px) {
-  .library-toolbar .collection-filters { flex-wrap: wrap; padding: 0; overflow: visible; }
-  .library-toolbar .filter-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; width: 100%; }
+  .library-toolbar .filter-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .library-toolbar .filter-controls select { width: 100%; }
-  .library-toolbar .search-field { grid-column: 1 / -1; width: 100%; }
+  .library-toolbar .search-field { width: 100%; }
   .library-toolbar .filter-chip { min-height: 32px; }
   .library-filters-dialog {
     max-height: 80dvh;

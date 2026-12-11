@@ -116,6 +116,10 @@ export class GalleryStore {
 
   assetUrl(asset) { return assetUrl(this.#nextCatalog.mediaOrigin, asset); }
 
+  downloadUrl(entry, asset) {
+    return "/api/download?id=" + encodeURIComponent(entry.id) + "&kind=" + encodeURIComponent(asset.kind);
+  }
+
   tuning(id) {
     const overrides = this.auth.canSyncCloud ? this.#preference("per_wallpaper_tuning") : this.local.localTuning;
     return { ...defaultTuning, fit: this.carouselConfig.visual.fit,

@@ -31,7 +31,7 @@ async function login(request, db) {
   if (insert.meta.changes !== 1) return json({ error: "登录已过期，请重新打开管理员入口。" }, 401);
   return new Response(null, {
     status: 303,
-    headers: { ...noCache, "Location": "/#/stage", "Set-Cookie": cookie(session, sessionSeconds) },
+    headers: { ...noCache, "Location": "/#/library", "Set-Cookie": cookie(session, sessionSeconds) },
   });
 }
 

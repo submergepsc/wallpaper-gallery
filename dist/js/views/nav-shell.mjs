@@ -2,7 +2,7 @@ import { mountAuthSync } from "../gallery/auth-sync.mjs";
 import { buildRoute } from "../router.mjs";
 
 const links = [
-  ["stage", "放映台", "i-play"], ["library", "壁纸库", "i-grid"],
+  ["library", "壁纸库", "i-grid"], ["stage", "放映台", "i-play"],
   ["collections", "合集与收藏", "i-heart"], ["studio", "工作台", "i-workbench"],
 ];
 

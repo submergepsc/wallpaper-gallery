@@ -31,7 +31,11 @@ export function resolveDownloadTarget(store, entry, modeOrKind) {
   }
   let filename = url.pathname.split("/").at(-1);
   try { filename = decodeURIComponent(filename); } catch { /* Keep the basename if it has invalid escapes. */ }
-  return { url, filename: filename.replace(/[\\/]/g, "_") || entry.id };
+  const target = { url, filename: filename.replace(/[\\/]/g, "_") || entry.id };
+  if (typeof store.downloadUrl === "function" && typeof location !== "undefined" && url.origin !== location.origin) {
+    target.proxyUrl = store.downloadUrl(entry, asset);
+  }
+  return target;
 }
 
 export async function downloadWallpaper(store, entry, { mode, kind, trigger, notice } = {}) {
@@ -39,19 +43,19 @@ export async function downloadWallpaper(store, entry, { mode, kind, trigger, not
   const target = resolveDownloadTarget(store, entry, mode ?? kind);
   if (!target) return false;
 
-  const { url, filename, source } = target;
-  const remote = url && url.origin !== location.origin;
-  if (remote && trigger) {
+  const { url, filename, source, proxyUrl } = target;
+  const needsFetch = url && url.origin !== location.origin && !proxyUrl;
+  if (needsFetch && trigger) {
     trigger.disabled = true;
     trigger.setAttribute("aria-busy", "true");
   }
   try {
-    if (remote) {
+    if (needsFetch) {
       const response = await fetch(url, { credentials: "omit" });
       if (!response.ok) throw new Error("HTTP " + response.status);
       downloadBlob(await response.blob(), filename);
     } else if (url) {
-      downloadFile(url.href, filename);
+      downloadFile(proxyUrl ?? url.href, filename);
     } else {
       downloadBlob(new Blob([source], { type: "text/plain;charset=utf-8" }), filename);
     }
@@ -62,7 +66,7 @@ export async function downloadWallpaper(store, entry, { mode, kind, trigger, not
       : "下载暂时不可用，请稍后重试。");
     return false;
   } finally {
-    if (remote && trigger) {
+    if (needsFetch && trigger) {
       trigger.disabled = false;
       trigger.removeAttribute("aria-busy");
     }
