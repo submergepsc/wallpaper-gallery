@@ -1,6 +1,8 @@
 """Prepare the wall gallery catalog and small covers from a local R2 mirror."""
 
 import argparse
+import colorsys
+import math
 import json
 import os
 import subprocess
@@ -29,7 +31,7 @@ def asset_kind(folder, video):
 
 def collect(source):
     entries = {}
-    for file in sorted(source.rglob("*")):
+    for file in sorted(file for theme in COLLECTIONS for file in (source / theme).rglob("*")):
         if not file.is_file():
             continue
         parts = file.relative_to(source).parts
@@ -90,31 +92,74 @@ def save_cover(entry, source, dist):
     temporary.replace(destination)
 
 
+
+def visual_features(path):
+    with Image.open(path) as cover:
+        width, height = cover.size
+        sample = cover.convert("RGB").resize((32, 32), Image.Resampling.BOX)
+    pixels = list(sample.get_flattened_data() if hasattr(sample, "get_flattened_data") else sample.getdata())
+    hue_x = hue_y = luminance = hue_weight = 0
+    for red, green, blue in pixels:
+        r, g, b = red / 255, green / 255, blue / 255
+        luminance += r * 0.2126 + g * 0.7152 + b * 0.0722
+        hue, saturation, value = colorsys.rgb_to_hsv(r, g, b)
+        weight = saturation ** 2 * value
+        hue_x += math.cos(hue * math.tau) * weight
+        hue_y += math.sin(hue * math.tau) * weight
+        hue_weight += weight
+    indexed = sample.quantize(colors=4)
+    colors = indexed.getpalette()
+    common = sorted(indexed.getcolors(), reverse=True)
+    palette = ["#" + bytes(colors[index * 3:index * 3 + 3]).hex() for _, index in common]
+    hue_strength = math.hypot(hue_x, hue_y)
+    hue = round(math.degrees(math.atan2(hue_y, hue_x))) % 360 if hue_strength > max(8, hue_weight * 0.08) else None
+    return {"w": width, "h": height, "luma": round(luminance / len(pixels), 3), "hue": hue, "palette": palette}
+
+
+def write_catalog(catalog, output, worker_catalog):
+    serialized = json.dumps(catalog, ensure_ascii=False, separators=(",", ":"))
+    for destination, content in [
+        (output, "window.WALLPAPER_CATALOG = " + serialized + ";"),
+        (worker_catalog, serialized),
+    ]:
+        if destination is None:
+            continue
+        temporary = destination.with_suffix(destination.suffix + ".new")
+        temporary.write_text(content + "\n", encoding="utf-8", newline="\n")
+        temporary.replace(destination)
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, required=True, help="Path to the mirrored wallpaper directory")
+    parser.add_argument("--source", type=Path, help="Path to the mirrored wallpaper directory")
+    parser.add_argument("--refresh-visuals", action="store_true", help="Update visual data from existing covers without rescanning media")
     parser.add_argument("--dist", type=Path, default=Path(__file__).resolve().parents[1] / "dist")
     args = parser.parse_args()
-    if not args.source.is_dir():
-        parser.error(f"Wallpaper directory does not exist: {args.source}")
-
-    entries = collect(args.source)
-    if not entries:
-        parser.error("No wallpaper files were found")
-    with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as executor:
-        for _ in executor.map(lambda entry: save_cover(entry, args.source, args.dist), entries):
-            pass
-
-    catalog = {
-        "mediaOrigin": "https://r2.submergepsc.asia/",
-        "collections": COLLECTIONS,
-        "entries": entries,
-    }
     output = args.dist / "catalog.js"
-    output.write_text(
-        "window.WALLPAPER_CATALOG = " + json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + ";\n",
-        encoding="utf-8",
-    )
+    if args.refresh_visuals:
+        prefix = "window.WALLPAPER_CATALOG = "
+        source = output.read_text(encoding="utf-8").strip()
+        if not source.startswith(prefix) or not source.endswith(";"):
+            parser.error(f"Invalid catalog: {output}")
+        catalog = json.loads(source[len(prefix):-1])
+    else:
+        if not args.source or not args.source.is_dir():
+            parser.error("--source must point to the mirrored wallpaper directory")
+        entries = collect(args.source)
+        if not entries:
+            parser.error("No wallpaper files were found")
+        with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as executor:
+            list(executor.map(lambda entry: save_cover(entry, args.source, args.dist), entries))
+        catalog = {
+            "mediaOrigin": "https://r2.submergepsc.asia/",
+            "collections": COLLECTIONS,
+            "entries": entries,
+        }
+    entries = catalog["entries"]
+    for entry in entries:
+        entry["visual"] = visual_features(args.dist / entry["cover"])
+    project = Path(__file__).resolve().parents[1]
+    worker_catalog = project / "worker" / "catalog.json" if args.dist.resolve() == project / "dist" else None
+    write_catalog(catalog, output, worker_catalog)
     size = sum((args.dist / entry["cover"]).stat().st_size for entry in entries)
     count = sum(len(entry["assets"]) for entry in entries)
     print(f"{len(entries)} wallpaper entries, {count} original R2 assets, {size:,} bytes of gallery covers")

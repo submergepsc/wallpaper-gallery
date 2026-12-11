@@ -1,0 +1,25 @@
+{
+  "name": "hao-wallpaper-gallery",
+  "compatibility_date": "2026-12-10",
+  "main": "worker/index.mjs",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*", "/catalog.js"]
+  },
+  "d1_databases": [
+    {
+      "binding": "WALLPAPER_DB",
+      "database_name": "hao-wallpaper-ratings",
+      "database_id": "9d1aeae9-2743-4f1f-b220-fc41993b55fb"
+    }
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    {
+      "pattern": "wallpaper.submergepsc.asia",
+      "custom_domain": true
+    }
+  ]
+}

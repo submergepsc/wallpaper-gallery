@@ -1,0 +1,8 @@
+.wrangler/
+__pycache__/
+*.pyc
+.dev.vars*
+.env
+.env.*
+!.env.example
+/wallpaper-admin.cmd

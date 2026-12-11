@@ -2,16 +2,21 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101116">
   <meta name="description" content="浏览动漫蓝调、动漫合集、暗色系和眼眸四个主题的壁纸。">
   <title>壁纸档案</title>
   <link rel="icon" href="assets/mark.png" type="image/png">
-  <link rel="stylesheet" href="style.css">
-  <script src="catalog.js" defer></script>
-  <script src="gallery.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="enhanced.css?v=7">
+  <link rel="stylesheet" href="shell.css?v=7">
+  <link rel="stylesheet" href="stage.css?v=9">
+  <link rel="stylesheet" href="gallery.css?v=9">
+  <link rel="stylesheet" href="studio.css?v=8">
+  <script src="catalog.js?v=6" defer></script>
+  <script type="module" src="gallery.js?v=7"></script>
 </head>
-<body id="top">
+<body data-view="stage">
   <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-picture" viewBox="0 0 24 24">
       <rect x="3" y="5" width="18" height="14" rx="3"></rect>
@@ -35,123 +40,353 @@
       <path d="M6 4h8l4 4v12H6z"></path>
       <path d="M14 4v5h4M9 13h6m-6 3h6"></path>
     </symbol>
+    <symbol id="i-download" viewBox="0 0 24 24">
+      <path d="M12 3v12m-4-4 4 4 4-4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path>
+    </symbol>
+    <symbol id="i-previous" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"></path></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"></path></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="2.5"></path></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"></path></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M4 9h5V4m11 5h-5V4M9 20v-5H4m11 5v-5h5"></path></symbol>
+    <symbol id="i-queue" viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="11" rx="2"></rect><path d="M7 20h13a1 1 0 0 0 1-1V9m-12 0 4 1.5L9 12z"></path></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h5m4 0h7M4 12h10m4 0h2M4 18h2m4 0h10"></path><circle cx="11" cy="6" r="2"></circle><circle cx="16" cy="12" r="2"></circle><circle cx="8" cy="18" r="2"></circle></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"></rect><rect x="14" y="4" width="6" height="6" rx="1"></rect><rect x="4" y="14" width="6" height="6" rx="1"></rect><rect x="14" y="14" width="6" height="6" rx="1"></rect></symbol>
+    <symbol id="i-workbench" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"></rect><path d="M8 7V4h8v3M3 13h18"></path></symbol>
   </svg>
 
-  <a class="skip-link" href="#wallpapers">跳到壁纸库</a>
-  <header class="site-header">
+  <a class="skip-link" href="#/library">跳到壁纸库</a>
+  <header class="site-header" id="site-header">
     <div class="frame header-inner">
-      <a class="brand" href="#top">
+      <a class="brand" href="#/stage" aria-label="壁纸档案 · 放映台">
         <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-picture"></use></svg></span>
-        <span>壁纸档案</span>
+        <span class="brand-name">壁纸档案</span>
       </a>
-      <nav class="site-nav" aria-label="站点导航">
-        <a class="nav-link is-current" id="browse-link" href="#wallpapers">浏览壁纸</a>
-        <button class="nav-link" id="favorites-link" type="button" aria-pressed="false">
-          <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg>
-          收藏
+      <nav class="site-nav" id="desktop-nav" aria-label="站点导航"></nav>
+      <div id="auth-slot" class="auth-slot">
+        <span id="auth-status">访客 · 本机存储</span>
+        <button class="nav-link" id="auth-login" type="button" hidden>登录</button>
+        <button class="icon-button" id="auth-settings" type="button" aria-label="放映设置" title="放映设置（S）">
+          <svg class="icon" aria-hidden="true"><use href="#i-sliders"></use></svg>
         </button>
-      </nav>
+      </div>
     </div>
   </header>
+  <div class="frame local-sync-banner" id="local-sync-banner" hidden>
+    <p id="local-sync-summary"></p>
+    <button class="button compact" id="local-sync-review" type="button">查看并合并到云端</button>
+    <button class="button compact" id="local-sync-dismiss" type="button">忽略并保留本机</button>
+  </div>
 
-  <main class="frame">
-    <section class="hero" aria-labelledby="hero-title">
-      <img class="hero-art" src="assets/featured.webp" alt="" width="1600" height="900" fetchpriority="high">
-      <div class="hero-content">
-        <div class="hero-kicker"><span class="hero-kicker-line"></span>精选 · 动漫蓝调</div>
-        <h1 id="hero-title">桌面壁纸画廊</h1>
-        <p>浏览四个主题的动态壁纸、静态原图与短预览。</p>
-        <div class="hero-actions">
-          <button class="button is-primary" type="button" id="play-feature" disabled>
-            <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>
-            播放精选
-          </button>
-          <a class="button is-glass" href="#wallpapers">浏览全部</a>
+  <main id="app-views">
+    <section class="hero" id="home-stage" data-view-panel="stage" aria-labelledby="hero-title">
+      <h1 class="sr-only" id="hero-title">壁纸放映</h1>
+      <div class="stage-screen">
+        <img class="hero-art" src="assets/featured.webp" alt="" width="1600" height="900" fetchpriority="high">
+        <div class="stage-stack" aria-hidden="true"></div>
+        <div class="stage-dim" aria-hidden="true"></div>
+        <div class="stage-grain" aria-hidden="true"></div>
+        <canvas class="stage-particles" aria-hidden="true" hidden></canvas>
+      </div>
+      <div class="stage-quality" id="stage-quality" hidden></div>
+      <button class="stage-plaque" type="button" id="play-feature" title="查看当前壁纸详情" disabled>
+        <span class="stage-title" id="stage-title">精选封面</span>
+        <span class="stage-reason" id="stage-reason"></span>
+      </button>
+      <a class="stage-browse" id="stage-browse" href="#/library">浏览壁纸库 <span aria-hidden="true">→</span></a>
+      <progress class="stage-progress" id="stage-progress" max="1" value="0" aria-label="轮播进度" hidden></progress>
+      <div class="stage-dock">
+        <div class="stage-tools" id="stage-tools" role="group" aria-label="首页轮播控制">
+          <div class="stage-transport">
+            <button type="button" class="stage-button" id="stage-back" aria-label="上一张" title="上一张">
+              <svg class="icon" aria-hidden="true"><use href="#i-previous"></use></svg>
+            </button>
+            <button type="button" class="stage-button stage-pause" id="stage-pause" aria-label="暂停轮播" title="暂停轮播">
+              <svg class="icon pause-mark" aria-hidden="true"><use href="#i-pause"></use></svg>
+              <svg class="icon play-mark" aria-hidden="true"><use href="#i-play"></use></svg>
+            </button>
+            <button type="button" class="stage-button" id="stage-next" aria-label="下一张" title="下一张">
+              <svg class="icon" aria-hidden="true"><use href="#i-next"></use></svg>
+            </button>
+            <span class="sr-only" id="stage-mode">自动轮播</span>
+          </div>
+          <div class="stage-buttons">
+            <button type="button" class="stage-button" id="stage-favorite" aria-label="收藏当前壁纸" title="收藏当前壁纸" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg><span>收藏</span>
+            </button>
+            <button type="button" class="stage-button" id="stage-download" aria-label="下载当前壁纸" title="下载当前壁纸" disabled>
+              <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
+            </button>
+            <button type="button" class="stage-button" id="stage-film" aria-label="播放队列" title="播放队列" aria-expanded="false" aria-controls="stage-queue">
+              <svg class="icon" aria-hidden="true"><use href="#i-queue"></use></svg><span>队列</span>
+            </button>
+            <button type="button" class="stage-button" id="stage-settings" aria-label="放映设置" title="放映设置">
+              <svg class="icon" aria-hidden="true"><use href="#i-sliders"></use></svg><span>设置</span>
+            </button>
+            <button type="button" class="stage-button" id="stage-cinema" aria-label="全屏" title="全屏" aria-pressed="false">
+              <svg class="icon enter-cinema-mark" aria-hidden="true"><use href="#i-expand"></use></svg>
+              <svg class="icon exit-cinema-mark" aria-hidden="true"><use href="#i-collapse"></use></svg>
+              <span>全屏</span>
+            </button>
+            <details class="stage-more" id="stage-more">
+              <summary class="stage-button" aria-label="更多放映操作" title="更多放映操作">
+                <svg class="icon" aria-hidden="true"><use href="#i-more"></use></svg>
+              </summary>
+              <div class="stage-menu">
+                <button type="button" class="stage-menu-item" id="stage-lock" aria-pressed="false" disabled>锁定当前壁纸</button>
+                <button type="button" class="stage-menu-item" id="stage-block" disabled>在此浏览器隐藏</button>
+              </div>
+            </details>
+          </div>
         </div>
       </div>
-      <div class="hero-caption" aria-hidden="true">
-        <span>蓝色星环</span>
-        <span class="hero-caption-type">动态壁纸</span>
+      <div class="stage-queue" id="stage-queue" role="group" aria-labelledby="stage-queue-title" inert aria-hidden="true">
+        <div class="stage-queue-head">
+          <div class="stage-queue-label">
+            <h2 id="stage-queue-title">播放队列</h2>
+            <span id="stage-queue-count"></span>
+          </div>
+          <div class="stage-queue-controls">
+            <button class="queue-action" id="queue-import" type="button" hidden>导入库筛选</button>
+            <button class="queue-action" id="queue-clear" type="button" hidden>清空队列</button>
+            <button class="stage-button" id="queue-back" type="button" aria-label="向左浏览队列" title="向左浏览队列">
+              <svg class="icon" aria-hidden="true"><use href="#i-previous"></use></svg>
+            </button>
+            <button class="stage-button" id="queue-next" type="button" aria-label="向右浏览队列" title="向右浏览队列">
+              <svg class="icon" aria-hidden="true"><use href="#i-next"></use></svg>
+            </button>
+          </div>
+        </div>
+        <div class="stage-filmstrip" id="stage-filmstrip"></div>
+      </div>
+      <div class="cinema-clock" id="cinema-clock" hidden>
+        <time id="clock-time"></time>
+        <span id="clock-date"></span>
+        <span id="clock-title"></span>
+      </div>
+      <div class="stage-heart" id="stage-heart" aria-hidden="true">
+        <svg class="icon"><use href="#i-heart"></use></svg>
       </div>
     </section>
 
-    <section class="gallery" id="wallpapers" aria-labelledby="gallery-title">
+    <section class="gallery frame" id="wallpapers" data-view-panel="library" aria-labelledby="gallery-title" hidden>
       <div class="section-head">
         <div>
-          <h2 id="gallery-title">全部壁纸</h2>
+          <h2 id="gallery-title">壁纸库</h2>
           <p id="result-count" class="result-count" role="status">正在读取壁纸清单</p>
         </div>
-        <label class="search-field" for="search">
-          <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
-          <input id="search" type="search" autocomplete="off" spellcheck="false"
-                 placeholder="搜索主题、标题或编号" aria-label="搜索主题、标题或编号">
-          <kbd aria-hidden="true">/</kbd>
-        </label>
+        <div class="gallery-rating-status" id="gallery-rating-status" hidden>
+          <span id="gallery-rating-message" role="status"></span>
+          <button class="button compact" id="reorder-ratings" type="button" hidden>重新排序</button>
+        </div>
       </div>
 
-      <div class="toolbar">
+      <div class="toolbar library-toolbar">
         <div class="collection-filters" id="collections" role="group" aria-label="壁纸主题"></div>
         <div class="filter-controls">
           <label class="select-field">
             <span class="sr-only">媒体类型</span>
             <select id="media-filter">
+              <option value="video" selected>动态壁纸</option>
+              <option value="image">静态壁纸</option>
               <option value="all">全部类型</option>
-              <option value="video">含动态壁纸</option>
-              <option value="image">含静态图</option>
+              <option value="shader">GLSL 着色器</option>
             </select>
           </label>
           <label class="select-field">
             <span class="sr-only">排序方式</span>
             <select id="sort-filter">
+              <option value="rating" selected>评分优先</option>
               <option value="featured">精选排序</option>
               <option value="desc">编号降序</option>
               <option value="asc">编号升序</option>
+              <option value="hue">色相顺序</option>
             </select>
+          </label>
+          <button class="button compact" id="open-library-filters" type="button" aria-expanded="false"
+                  aria-controls="library-filters">筛选</button>
+          <label class="search-field" for="search">
+            <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            <input id="search" type="search" autocomplete="off" spellcheck="false" maxlength="200"
+                   placeholder="搜索壁纸" aria-label="搜索主题、标题、标签或编号">
+            <kbd aria-hidden="true">/</kbd>
           </label>
         </div>
       </div>
 
+      <div class="active-filters" id="active-filters" aria-label="已启用高级筛选" hidden></div>
+      <div class="card-menu gallery-popover" id="card-menu" popover="auto" role="group" aria-label="壁纸操作"></div>
       <div class="wall-grid" id="wall-grid" aria-label="壁纸结果"></div>
       <div class="empty-state" id="empty-state" hidden>
         <p id="empty-message"></p>
-        <button class="button" id="clear-filters" type="button">浏览全部壁纸</button>
+        <a class="button" id="empty-hidden" href="#/collections?tab=hidden" hidden>查看屏蔽与隐藏</a>
+        <button class="button" id="clear-filters" type="button">重置筛选</button>
       </div>
       <div class="gallery-bottom" id="gallery-bottom" hidden>
         <button class="button load-more" id="load-more" type="button">加载更多</button>
+        <nav id="matrix-nav" class="matrix-nav" aria-label="画廊分页">
+          <button class="button compact" id="page-back" type="button">上一页</button>
+          <p id="page-position" aria-live="polite"></p>
+          <button class="button compact" id="page-next" type="button">下一页</button>
+        </nav>
         <p id="shown-count"></p>
       </div>
+      <section class="batch-bar" id="batch-bar" aria-label="批量整理" hidden>
+        <output id="selected-count" aria-live="polite"></output>
+        <button class="button compact" id="select-page" type="button">全选本页</button>
+        <button class="button compact" id="select-filtered" type="button">全选结果</button>
+        <button class="button compact" id="clear-selection" type="button">清空</button>
+        <label class="select-field">
+          <span class="sr-only">批量加入合集</span>
+          <select id="batch-list"><option value="">加入合集</option></select>
+        </label>
+        <button class="button compact" id="batch-new" type="button">新建并加入</button>
+        <label class="select-field">
+          <span class="sr-only">批量移出合集</span>
+          <select id="batch-remove"><option value="">移出合集</option></select>
+        </label>
+        <div class="batch-tag-controls">
+          <input id="batch-tags" aria-label="批量标签" placeholder="标签，用逗号分隔" maxlength="360">
+          <button class="button compact" id="batch-tag-add" type="button">加标签</button>
+          <button class="button compact" id="batch-tag-remove" type="button">删标签</button>
+        </div>
+        <label class="select-field">
+          <span class="sr-only">批量评分</span>
+          <select id="batch-score">
+            <option value="">批量评分</option><option value="1">1 星</option><option value="2">2 星</option>
+            <option value="3">3 星</option><option value="4">4 星</option><option value="5">5 星</option><option value="0">清除评分</option>
+          </select>
+        </label>
+        <button class="button compact" id="batch-queue" type="button">加入轮播队列</button>
+        <button class="button compact is-danger" id="batch-blacklist" type="button">批量全站拉黑</button>
+      </section>
       <noscript><p>请启用 JavaScript 浏览壁纸和播放预览。</p></noscript>
+    </section>
+    <section class="frame content-view" id="collections-view" data-view-panel="collections" aria-labelledby="collections-title" hidden>
+      <h1 id="collections-title">合集与收藏</h1>
+      <nav class="view-tabs" id="collection-tabs" aria-label="合集中心"></nav>
+      <div id="collection-content" class="collection-content"></div>
+    </section>
+    <section class="frame content-view" id="studio-view" data-view-panel="studio" aria-labelledby="studio-title" hidden>
+      <h1 id="studio-title">站长工作台</h1>
+      <nav class="view-tabs" id="studio-tabs" aria-label="工作台入口"></nav>
+      <div id="studio-content"></div>
     </section>
   </main>
 
-  <footer class="site-footer">
+  <nav class="mobile-nav" id="mobile-nav" aria-label="底部导航"></nav>
+  <footer class="site-footer" id="library-footer" hidden>
     <div class="frame footer-inner">
       <span>壁纸档案</span>
-      <a href="#top">回到顶部</a>
+      <a href="#/stage">返回放映台</a>
     </div>
   </footer>
 
   <template id="wall-card">
     <article class="wall-card">
-      <button class="wall-cover" type="button">
-        <img alt="" width="704" height="440" loading="lazy" decoding="async">
-        <span class="media-chip"></span>
-        <span class="cover-play" aria-hidden="true">
-          <svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg>
-        </span>
-      </button>
+      <div class="card-visual">
+        <button class="wall-cover" type="button">
+          <img alt="" width="704" height="440" loading="lazy" decoding="async">
+          <span class="media-chip" hidden></span>
+          <span class="card-badges"><span class="card-current" hidden>放映中</span><span class="card-score" hidden></span></span>
+        </button>
+      </div>
       <div class="card-caption">
         <div class="card-text">
           <h3></h3>
           <p></p>
         </div>
-        <button class="icon-button favorite-card" type="button" aria-pressed="false">
-          <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg>
-        </button>
+        <div class="card-caption-actions">
+          <button class="icon-button download-card" type="button" title="下载壁纸">
+            <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
+          </button>
+          <button class="icon-button favorite-card" type="button" aria-pressed="false">
+            <svg class="icon" aria-hidden="true"><use href="#i-heart"></use></svg>
+          </button>
+        </div>
       </div>
     </article>
   </template>
 
+  <template id="rating-actions">
+    <div class="rating-actions">
+      <div class="rating-stars" role="group" aria-label="管理员评分">
+        <button class="rating-star" type="button" data-score="1" aria-label="1 星" aria-pressed="false">★</button>
+        <button class="rating-star" type="button" data-score="2" aria-label="2 星" aria-pressed="false">★</button>
+        <button class="rating-star" type="button" data-score="3" aria-label="3 星" aria-pressed="false">★</button>
+        <button class="rating-star" type="button" data-score="4" aria-label="4 星" aria-pressed="false">★</button>
+        <button class="rating-star" type="button" data-score="5" aria-label="5 星" aria-pressed="false">★</button>
+      </div>
+      <button class="button rating-clear" type="button" aria-label="清除评分" title="清除评分">
+        <span class="rating-clear-text">清星</span>
+        <svg class="icon rating-clear-icon" aria-hidden="true"><use href="#i-close"></use></svg>
+      </button>
+    </div>
+  </template>
+
+  <div id="overlays">
+  <div id="curation-toast" class="curation-toast" hidden>
+    <span id="curation-message" role="status"></span>
+    <button class="button compact" id="curation-undo" type="button" hidden>撤销</button>
+  </div>
+  <dialog id="carousel-dialog" class="settings-drawer" aria-labelledby="carousel-heading">
+    <header class="settings-header">
+      <div>
+        <h2 id="carousel-heading">放映设置</h2>
+        <p id="settings-storage"></p>
+        <p id="settings-now"></p>
+      </div>
+      <button class="button compact" type="button" id="close-settings" autofocus>关闭</button>
+    </header>
+    <div class="settings-tabs" id="settings-tabs" role="tablist" aria-label="放映设置页签"></div>
+    <div class="settings-panels" id="settings-panels"></div>
+    <footer class="settings-footer">
+      <div class="settings-footer-status">
+        <p id="settings-status" role="status"></p>
+        <p id="settings-default-diff" hidden></p>
+      </div>
+      <button class="button compact" type="button" id="restore-carousel">恢复站点默认</button>
+      <button class="button compact is-primary" type="button" id="publish-carousel" hidden>发布为全站默认</button>
+    </footer>
+  </dialog>
+  <div id="library-filters-popover" class="gallery-popover" popover="auto">
+    <section id="library-filters" aria-labelledby="library-filters-title">
+      <header>
+        <h2 id="library-filters-title">高级筛选</h2>
+        <button type="button" class="button compact" id="close-library-filters">关闭</button>
+      </header>
+      <div class="editor-grid">
+        <label>合集<select id="list-filter"><option value="">全部合集</option></select></label>
+        <label>色系与明暗<select id="hue-filter">
+          <option value="any">不限色系</option><option value="cool">冷色</option><option value="warm">暖色</option>
+          <option value="blue">蓝调</option><option value="purple">紫调</option><option value="dark">深色护眼</option>
+        </select></label>
+        <label id="stars-field" hidden>星级筛选<select id="stars-filter">
+          <option value="">全部星级</option><option value="gte3">3 星及以上</option><option value="gte4">4 星及以上</option>
+          <option value="5">仅 5 星</option><option value="4" data-exact-rating>仅 4 星</option><option value="3" data-exact-rating>仅 3 星</option>
+          <option value="2" data-exact-rating>仅 2 星</option><option value="1" data-exact-rating>仅 1 星</option>
+          <option value="0" data-exact-rating>未评分</option>
+        </select></label>
+        <label>分页模式<select id="pagination"><option value="matrix">整行矩阵</option><option value="load-more">加载更多</option></select></label>
+        <label>每页行数<select id="page-rows"><option value="4">4 行</option><option value="6">6 行</option><option value="8">8 行</option><option value="10">10 行</option></select></label>
+        <label class="editor-check"><input type="checkbox" id="hover-preview">悬停静音预播</label>
+        <label class="editor-check" id="reorder-field" hidden><input type="checkbox" id="reorder-on-rate">打分后立即重排</label>
+      </div>
+      <footer><button class="button compact" id="reset-library-filters" type="button">重置全部筛选</button></footer>
+    </section>
+  </div>
+  <dialog id="library-filters-dialog" class="editor-dialog library-filters-dialog" aria-labelledby="library-filters-title"></dialog>
+  <dialog id="collection-picker" class="editor-dialog" aria-labelledby="collection-picker-title">
+    <form id="collection-picker-form">
+      <header><h2 id="collection-picker-title">加入手动合集</h2><button type="button" class="button compact" id="close-collection-picker">关闭</button></header>
+      <div class="editor-grid"><label>合集<select id="collection-picker-list"></select></label></div>
+      <p id="collection-picker-status" role="status" hidden></p>
+      <footer>
+        <button class="button compact" id="collection-picker-new" type="button">新建并加入</button>
+        <button class="button compact is-primary" type="submit">加入合集</button>
+      </footer>
+    </form>
+  </dialog>
   <dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
     <div class="viewer-panel">
       <header class="viewer-head">
@@ -163,24 +398,108 @@
           <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
         </button>
       </header>
-      <div class="media-stage" id="media-stage"></div>
-      <p class="media-error" id="media-error" role="status" hidden></p>
-      <div class="viewer-tools">
-        <div class="variants" id="variants" role="group" aria-label="素材版本"></div>
-        <a class="button file-link" id="original-link" target="_blank" rel="noopener noreferrer">
-          <svg class="icon" aria-hidden="true"><use href="#i-file"></use></svg>
-          <span>打开原文件</span>
-        </a>
-      </div>
-      <div class="viewer-footer">
-        <span class="asset-info" id="asset-info"></span>
-        <div class="viewer-navigation">
-          <button class="button" type="button" id="previous-wall">上一组</button>
-          <button class="button" type="button" id="next-wall">下一组</button>
+      <div class="viewer-body">
+        <div class="viewer-main">
+          <div class="media-stage" id="media-stage"></div>
+          <p class="media-error" id="media-error" role="status" hidden></p>
+          <div class="viewer-tools">
+            <div class="variants" id="variants" role="group" aria-label="媒体形态"></div>
+            <div class="viewer-facts">
+              <span class="asset-info" id="asset-info"></span>
+              <span class="viewer-palette" id="viewer-palette" role="group" aria-label="主色板"></span>
+              <span class="asset-info" id="viewer-luma"></span>
+            </div>
+          </div>
+          <div class="viewer-footer">
+            <div class="viewer-actions">
+              <button class="button compact is-primary" type="button" id="viewer-play">▶ 立即在放映台播放</button>
+              <button class="button compact" type="button" id="viewer-favorite" aria-pressed="false">收藏</button>
+              <a class="button compact file-link" id="original-link" target="_blank" rel="noopener noreferrer">打开原文件</a>
+              <button class="button compact" type="button" id="viewer-download">下载</button>
+            </div>
+            <div class="viewer-navigation">
+              <button class="button compact" type="button" id="previous-wall">上一组</button>
+              <button class="button compact" type="button" id="next-wall">下一组</button>
+              <button class="button compact" type="button" id="viewer-edit" aria-expanded="false" aria-controls="viewer-sidebar">精调与策展 <kbd>T</kbd></button>
+            </div>
+          </div>
         </div>
+        <aside class="viewer-sidebar" id="viewer-sidebar" aria-label="精调与策展" hidden>
+          <p class="storage-badge" id="viewer-storage"></p>
+          <div id="viewer-tuning"></div>
+          <form id="wall-meta-form" class="editor-grid">
+            <label>标题<input name="title" maxlength="100"></label>
+            <label>标签<input name="tags" maxlength="360" placeholder="用逗号分隔"></label>
+            <button class="button compact" type="submit">保存标题与标签</button>
+          </form>
+          <div class="rating-editor" id="rating-editor" hidden><span>评分</span></div>
+          <div class="viewer-actions">
+            <button class="button compact" type="button" id="viewer-add-list">加入手动合集</button>
+            <button class="button compact is-danger" type="button" id="viewer-block">隐藏并下一组</button>
+          </div>
+          <p class="rating-status" id="rating-status" role="status" hidden></p>
+        </aside>
       </div>
     </div>
   </dialog>
+  <dialog id="list-dialog" class="editor-dialog" aria-labelledby="list-title">
+    <form id="list-form">
+      <header><h2 id="list-title">新建合集</h2><button type="button" class="button compact" id="list-close">关闭</button></header>
+      <div class="editor-grid">
+        <label>名称<input name="name" maxlength="80" required></label>
+        <label>类型<select name="type"><option value="manual">手动合集</option><option value="smart">智能合集</option></select></label>
+        <label data-fields="manual">简介<input name="description" maxlength="240"></label>
+        <label data-fields="smart" hidden>主题
+          <select name="themes" multiple size="4">
+            <option value="anime_blue">动漫蓝调</option><option value="anime_serial">动漫合集</option>
+            <option value="black">暗色系</option><option value="eyes">眼眸</option>
+          </select>
+        </label>
+        <label data-fields="smart" hidden>媒体类型
+          <select name="mediaTypes" multiple size="3">
+            <option value="video">动态壁纸</option><option value="image">静态壁纸</option><option value="shader">GLSL 着色器</option>
+          </select>
+        </label>
+        <label data-fields="smart" hidden>关键词<input name="query" maxlength="100"></label>
+        <label data-fields="smart" hidden>必含标签<input name="tags" maxlength="360"></label>
+        <label data-fields="smart" hidden>色系
+          <select name="huePreset"><option value="any">不限</option><option value="cool">冷色</option>
+            <option value="warm">暖色</option><option value="blue">蓝色</option><option value="purple">紫色</option><option value="dark">偏暗</option></select>
+        </label>
+        <label data-fields="smart" id="list-rating-label" hidden>最低星级
+          <select name="minRating"><option value="0">不限</option><option value="3">3 星</option><option value="4">4 星</option><option value="5">5 星</option></select>
+        </label>
+        <label class="editor-check" data-fields="smart" hidden><input type="checkbox" name="onlyFavorites">仅收藏</label>
+        <label class="editor-check" id="list-public-label" hidden><input type="checkbox" name="public">公开官方合集</label>
+      </div>
+      <section class="list-editor-members" id="list-manual-members" data-fields="manual" aria-label="合集成员"></section>
+      <section class="list-editor-preview" id="list-smart-preview" data-fields="smart" aria-label="规则实时预览" hidden>
+        <p id="list-preview-count" role="status"></p><div id="list-preview-covers"></div>
+      </section>
+      <p id="list-status" role="status" hidden></p>
+      <footer>
+        <button class="button compact" id="list-delete" type="button" hidden>删除合集</button>
+        <button class="button is-primary compact" type="submit">保存合集</button>
+      </footer>
+    </form>
+  </dialog>
+  <dialog id="local-sync-dialog" class="editor-dialog" aria-labelledby="local-sync-title">
+    <form id="local-sync-form">
+      <header><h2 id="local-sync-title">合并本机数据到云端</h2></header>
+      <div id="local-sync-options" class="editor-grid"></div>
+      <div class="editor-grid" id="local-sync-hidden-options">
+        <label>隐藏项保存位置
+          <select id="local-sync-hidden"><option value="personal">个人云端隐藏</option><option value="global">全站黑名单</option></select>
+        </label>
+      </div>
+      <p id="local-sync-status" role="status" hidden></p>
+      <footer>
+        <button class="button compact" id="local-sync-cancel" type="button">取消</button>
+        <button class="button compact is-primary" type="submit">确认合并</button>
+      </footer>
+    </form>
+  </dialog>
+  </div>
 </body>
 </html>
 
